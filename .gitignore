@@ -1,0 +1,16 @@
+# Compiled binaries and build outputs
+app
+*.exe
+*.out
+*.o
+*.obj
+*.elf
+*.bin
+*.hex
+*.map
+*.d
+build/
+
+# IDE and OS files
+.vscode/
+.DS_Store
