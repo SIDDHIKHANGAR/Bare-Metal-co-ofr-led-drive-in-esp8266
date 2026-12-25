@@ -1,16 +1,28 @@
-# Compiled binaries and build outputs
-app
-*.exe
-*.out
+# ESP8266 / ESP-IDF build outputs and configs
+**/build/
+build/
+**/sdkconfig
+**/sdkconfig.old
+sdkconfig
+sdkconfig.old
+
+# Compiled binaries and object files
 *.o
 *.obj
+*.a
 *.elf
 *.bin
 *.hex
 *.map
 *.d
-build/
+*.exe
+*.out
+app
 
-# IDE and OS files
+# Editor, Python, and OS files
 .vscode/
+.idea/
+__pycache__/
+*.pyc
 .DS_Store
+Thumbs.db
