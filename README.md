@@ -1,75 +1,43 @@
-# ESP8266 Bare-Metal C Firmware Projects (ESP8266_RTOS_SDK)
+# Bare-Metal ESP8266 C Firmware Collection
 
-Register-level bare-metal C firmware projects for the ESP8266, built using the ESP8266_RTOS_SDK in WSL2. Covers GPIO control, timers, UART serial communication, register dumpers, a CLI parser, an internal UART loopback tester, and a custom variadic `mini_printf()`.
+Direct register-level C projects for the ESP8266 built with the official RTOS SDK under WSL2. Each folder targets hardware peripherals directly through memory-mapped registers rather than high-level drivers.
 
----
+## 1. Folder Layout
+Every project directory inside `/mnt/c/C_Projects` builds independently and follows the same layout:
+- `CMakeLists.txt` — Top-level SDK build entry point.
+- `main/CMakeLists.txt` — Component registration for `main.c`.
+- `main/bm.h` — Low-level register macros, pin muxing, GPIO control, and delay routines.
+- `main/bm_timer.h` — Hardware timer register definitions (used in timer and interrupt tasks).
+- `main/bm_uart.h` — Custom UART0 routines (`bm_putc`, `bm_puts`, `bm_getc`, number printers, `mini_printf`).
+- `main/main.c` — Firmware logic starting at `app_main()`.
 
-## 1. Repository & File Structure
+## 2. Included Projects (21 Total)
+- **GPIO & State Logic (6 projects):** Single and dual LED drivers, Morse SOS signaling, a 4-bit binary counter, a debounced finite-state-machine toggle switch, and base GPIO driver setup.
+- **Timers & Interrupts (6 projects):** Blocking microsecond delays, a hardware stopwatch, periodic timer-interrupt blinking, multi-rate cooperative software timers, external pin ISRs, and a live button event logger.
+- **UART & Serial Utilities (9 projects):** Register-level UART TX/RX, pointer-based string transmission, custom integer-to-ASCII conversion, a 32-bit hex register dumper, variadic `mini_printf`, a serial command-line parser, remote LED control, a frame receiver, and an internal TX-RX loopback integrity tester.
 
-Each project folder inside `/mnt/d/c_projects` is a standalone target containing the following files:
+## 3. Connect USB Adapter to WSL2
+Open an elevated Windows PowerShell terminal to forward your USB-to-serial bridge into Linux:
+1. Run `usbipd list` to find the adapter's `BUSID`.
+2. Run `usbipd bind --busid <BUSID>` (first time only).
+3. Run `usbipd attach --wsl --busid <BUSID>`.
+4. Confirm `/dev/ttyUSB0` appears in WSL2 using `ls -l /dev/ttyUSB*`.
 
-- **@CMakeLists.txt`** (root): Defines the ESP-IDF root project and includes the SDK cmake build system.
-- **@main/CMakeLists.txt`**: Registers `main.c` as a component source file.
-- **`main/bm.h`**: Bare-metal memory-mapped register macros (`REG32`), GPIO mux/direction/output macros, and timing delays.
-- **`main/bm_uart.h`**: Register-level UART0 driver (`bm_putc`, `bm_puts`, `bm_getc`, `bm_print_int`, `bm_print_hex`, `mini_printf`).
-- **`main/main.c`**: Application entry point (`app_main`) containing the firmware logic for that project.
-
----
-
-## 2. Attach USB Serial Port from Windows to WSL2
-
-Before flashing, pass the ESP8266 USB-to-Serial adapter (CP210x / CH340) from Windows to WSL2. Open **Windows PowerShell (Administrator)*** and run:
-
-```powershell
-# 1. List connected USB devices and note the BUSID (e.g., 1-4)
-usbipd list
-
-# 2. Bind the device (only needed once per device)
-usbipd bind --busid <BUSID>
-
-# 3. Attach the device to WSL2
-usbipd attach --wsl --busid <BUSID>
-```
-
-Verify in your WSL2 terminal that `/dev/ttyUSB0` appears:
-```bash
-ls -l /dev/ttyUSB*
-```
-
----
-
-## 3. Activate Python Virtual Environment & ESP8266 RTOS SDK (WSL2)
-
-Activate the Python virtual environment (`venv`) and export the toolchain and SDK paths every time you open a new terminal session:
-
+## 4. Environment Setup (WSL2)
+Load your Python virtual environment and export the SDK and Xtensa compiler paths:
 ```bash
 source ~/esp/venv/bin/activate
 export IDF_PATH=~/esp/ESP8266_RTOS_SDK
-export PATH="$PATH:$HOME/esp/xtensa-lx106-elf/bin"
+export PATH="PATH:HOME/esp/xtensa-lx106-elf/bin"
+export CMAKE_POLICY_VERSION_MINIMUM=3.5
 ```
 
-*Verification:* Your shell prompt now starts with `(venv)`.
-
----
-
-## 4. Build, Flash, and Monitor Execution
-
-Navigate into any project directory, compile the firmware, flash it to the ESP8266, and open the serial monitor at 115200 baud:
-
+## 5. Compile, Flash & Monitor
+Enter any project directory and build or flash over UART at 115200 baud:
 ```bash
-cd /mnt/d/c_projects/<project_folder>
-
-# 1. Compile the firmware binary
+cd /mnt/c/C_Projects/<project_folder>
 idf.py build
-
-# 2. Flash the ESP8266 and open the serial monitor
 idf.py -p /dev/ttyUSB0 flash monitor
 ```
-
-### Serial Monitor Controls
-- - **Exit `idf.py monitor`:** Press `Ctrl + ]`
-- - **Alternative raw serial terminal (`picocom`):** 
-  ```bash
-  picocom -b 115200 /dev/ttyUSB0
-  ```
-  Press `Ctrl + A`, release, then press `Ctrl + X` to exit `picocom`.
+- Exit the built-in monitor with `Ctrl + ]`.
+- Or use `picocom -b 115200 /dev/ttyUSB0` (exit via `Ctrl + A` followed by `Ctrl + X`).
